@@ -1,0 +1,63 @@
+name: Android Port Preflight
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "build_files/cmake/platform/platform_android.cmake"
+      - "intern/ghost/**"
+      - "docs/porting/android/**"
+      - ".github/workflows/android-preflight.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-preflight:
+    name: Validate Android port scaffolding
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned NDK
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.31.6"
+
+      - name: Validate Android platform configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f build_files/cmake/platform/platform_android.cmake
+          grep -q 'CMAKE_SYSTEM_NAME STREQUAL "Android"' build_files/cmake/platform/platform_android.cmake
+          grep -q 'arm64-v8a' build_files/cmake/platform/platform_android.cmake
+          grep -q 'CMAKE_ANDROID_NDK' build_files/cmake/platform/platform_android.cmake
+          grep -q 'SDL_EVENT_FINGER_DOWN' intern/ghost/intern/GHOST_SystemSDL.cc
+          grep -q 'SDL_EVENT_FINGER_MOTION' intern/ghost/intern/GHOST_SystemSDL.cc
+          grep -q 'SDL_EVENT_FINGER_UP' intern/ghost/intern/GHOST_SystemSDL.cc
+          grep -q 'SDL_EVENT_FINGER_CANCELED' intern/ghost/intern/GHOST_SystemSDL.cc
+          echo "Android platform scaffold and current touch-event hooks are present."
+
+      - name: Report native build blockers
+        shell: bash
+        run: |
+          {
+            echo "## Android port status"
+            echo ""
+            echo "- Android NDK toolchain scaffold: present"
+            echo "- Initial single-finger SDL/GHOST translation: source present, not device-tested"
+            echo "- SDL Android lifecycle integration: not implemented"
+            echo "- Android-built Blender dependency set: not configured"
+            echo "- Android app wrapper and APK packaging: not implemented"
+            echo "- Floating mobile keyboard: not implemented"
+            echo ""
+            echo "This workflow is a source preflight only. It deliberately does not publish or label an APK."
+          } >> "$GITHUB_STEP_SUMMARY"
