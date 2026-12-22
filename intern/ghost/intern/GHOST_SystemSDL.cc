@@ -28,6 +28,10 @@
 
 GHOST_SystemSDL::GHOST_SystemSDL() : GHOST_System()
 {
+#if defined(__ANDROID__)
+  /* Prevent SDL from also synthesizing mouse events for the same finger. */
+  SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     throw std::runtime_error(SDL_GetError());
   }
@@ -520,6 +524,62 @@ void GHOST_SystemSDL::processEvent(SDL_Event *sdl_event)
       break;
     }
 
+#if defined(__ANDROID__)
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP: {
+      const SDL_TouchFingerEvent &touch = sdl_event->tfinger;
+      const bool is_down = sdl_event->type == SDL_EVENT_FINGER_DOWN;
+      const bool is_up = sdl_event->type == SDL_EVENT_FINGER_UP;
+
+      /* GHOST currently exposes a single cursor/button pointer. Keep one
+       * stable finger for this interaction and ignore additional fingers.
+       */
+      if (is_down) {
+        if (primary_touch_active_) {
+          break;
+        }
+        primary_touch_id_ = touch.fingerID;
+        primary_touch_active_ = true;
+      }
+      else if (!primary_touch_active_ || touch.fingerID != primary_touch_id_) {
+        break;
+      }
+
+      SDL_Window *sdl_win = SDL_GetWindowFromID_fallback(touch.windowID);
+      GHOST_WindowSDL *window = findGhostWindow(sdl_win);
+      if (window == nullptr) {
+        if (is_up) {
+          primary_touch_active_ = false;
+        }
+        break;
+      }
+
+      int window_x = 0, window_y = 0, width = 0, height = 0;
+      SDL_GetWindowPosition(sdl_win, &window_x, &window_y);
+      SDL_GetWindowSize(sdl_win, &width, &height);
+      const int32_t x = window_x + int32_t(touch.x * width);
+      const int32_t y = window_y + int32_t(touch.y * height);
+      const uint64_t event_ms = SDL_NS_TO_MS(touch.timestamp);
+
+      /* Send a cursor position before button transitions so hit-testing sees
+       * the location of the finger. */
+      pushEvent(std::make_unique<GHOST_EventCursor>(
+          event_ms, GHOST_kEventCursorMove, window, x, y, GHOST_TABLET_DATA_NONE));
+      if (is_down || is_up) {
+        pushEvent(std::make_unique<GHOST_EventButton>(
+            event_ms,
+            is_down ? GHOST_kEventButtonDown : GHOST_kEventButtonUp,
+            window,
+            GHOST_kButtonMaskLeft,
+            GHOST_TABLET_DATA_NONE));
+      }
+      if (is_up) {
+        primary_touch_active_ = false;
+      }
+      break;
+    }
+#endif
     case SDL_EVENT_MOUSE_MOTION: {
       const SDL_MouseMotionEvent &sdl_sub_evt = sdl_event->motion;
       const uint64_t event_ms = SDL_NS_TO_MS(sdl_sub_evt.timestamp);
