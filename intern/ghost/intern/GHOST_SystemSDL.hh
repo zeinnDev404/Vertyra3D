@@ -80,6 +80,14 @@ class GHOST_SystemSDL : public GHOST_System {
 
   void processEvent(SDL_Event *sdl_event);
 
+#if defined(__ANDROID__)
+  /* Android's first active finger is exposed as a temporary GHOST pointer.
+   * Secondary fingers are ignored until GHOST has a multi-pointer event model.
+   */
+  SDL_FingerID primary_touch_id_ = 0;
+  bool primary_touch_active_ = false;
+#endif
+
   /** The vector of windows that need to be updated. */
   std::vector<GHOST_WindowSDL *> dirty_windows_;
 };
