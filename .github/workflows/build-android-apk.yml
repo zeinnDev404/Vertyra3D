@@ -79,7 +79,7 @@ jobs:
           CMAKE_BUILD_PARALLEL_LEVEL: "2"
           NPROCS: "2"
         run: |
-          make android arm64 release ninja
+          make android arm64 release ninja BUILD_CMAKE_ARGS="-DTEST_PYTHON_EXE=/usr/bin/python3"
 
       - name: Verify APK output
         run: |
