@@ -81,7 +81,10 @@ jobs:
         run: |
           # Blender's Android cross-build also compiles host-side tools.
           # Those tools require Blender's Linux x64 precompiled libraries.
-          git submodule update --init lib/linux_x64 lib/android_arm64
+          # lib/linux_x64 has update=none in .gitmodules; --checkout explicitly overrides that.
+          git submodule update --init --checkout lib/linux_x64 lib/android_arm64
+          test "$(git -C lib/linux_x64 rev-parse HEAD)" = "$(git ls-tree HEAD lib/linux_x64 | awk '{print $3}')"
+          test "$(git -C lib/android_arm64 rev-parse HEAD)" = "$(git ls-tree HEAD lib/android_arm64 | awk '{print $3}')"
           git -C lib/linux_x64 lfs install
           git -C lib/linux_x64 lfs pull
           git -C lib/android_arm64 lfs install
