@@ -1,0 +1,81 @@
+name: Build Vertyra3D Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-port
+    paths:
+      - 'release/android/**'
+      - 'build_files/**'
+      - 'source/**'
+      - 'intern/**'
+      - 'GNUmakefile'
+      - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vertyra3d-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-arm64:
+    name: Build Android arm64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
+      ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - name: Checkout Vertyra3D Android source
+        uses: actions/checkout@v4
+        with:
+          ref: android-port
+          submodules: false
+          lfs: false
+
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build git-lfs pkg-config             libx11-dev libxi-dev libxrandr-dev libxinerama-dev libxcursor-dev             libxxf86vm-dev libxfixes-dev libwayland-dev wayland-protocols             libdecor-0-dev libdbus-1-dev libegl1-mesa-dev libgl1-mesa-dev             libgles2-mesa-dev libvulkan-dev libxxhash-dev
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and NDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Fetch Android prebuilt libraries
+        run: |
+          git submodule update --init lib/android_arm64
+          git -C lib/android_arm64 lfs install
+          git -C lib/android_arm64 lfs pull || true
+          test -d lib/android_arm64
+
+      - name: Configure and build Blender for Android
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: "2"
+          NPROCS: "2"
+        run: |
+          make android arm64 release ninja
+
+      - name: Verify APK output
+        run: |
+          APK="../build_android_arm64_release/gradle/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vertyra3D-Android-arm64
+          path: ../build_android_arm64_release/gradle/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
