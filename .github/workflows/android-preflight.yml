@@ -27,17 +27,18 @@ jobs:
           submodules: false
           lfs: false
 
-      - name: Fetch required Blender startup asset from upstream LFS
+      - name: Fetch required Blender startup asset
         shell: bash
         run: |
           set -euo pipefail
-          git lfs ls-files | grep -E 'startup\.blend$' || true
-          git remote add blender-upstream https://github.com/blender/blender.git
-          git lfs fetch blender-upstream HEAD --include='release/datafiles/startup.blend'
-          git lfs checkout release/datafiles/startup.blend
+          mkdir -p release/datafiles
+          curl --fail --location --retry 3 \
+            https://media.githubusercontent.com/media/blender/blender/main/release/datafiles/startup.blend \
+            --output release/datafiles/startup.blend
           test -s release/datafiles/startup.blend
-          if head -c 120 release/datafiles/startup.blend | grep -q 'git-lfs.github.com/spec'; then
-            echo 'Startup blend is still an LFS pointer.' >&2
+          size=$(wc -c < release/datafiles/startup.blend)
+          if [ "$size" -lt 1024 ]; then
+            echo "Downloaded startup.blend is incomplete ($size bytes)." >&2
             exit 1
           fi
 
