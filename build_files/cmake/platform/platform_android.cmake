@@ -43,6 +43,14 @@ if(NOT _vertyra3d_android_api MATCHES "^[0-9]+$" OR
   )
 endif()
 
+# Keep desktop-only backends and libraries out of the initial Android configure.
+# Re-enable them individually once Android-native dependency builds exist.
+set(WITH_TBB OFF CACHE BOOL "TBB Android dependency is not configured yet" FORCE)
+set(WITH_GHOST_X11 OFF CACHE BOOL "X11 is unavailable on Android" FORCE)
+set(WITH_GHOST_WAYLAND OFF CACHE BOOL "Wayland is unavailable on Android" FORCE)
+set(WITH_GHOST_DBUS OFF CACHE BOOL "Desktop DBus is unavailable on Android" FORCE)
+set(WITH_INPUT_NDOF OFF CACHE BOOL "3D mouse input is unavailable on Android" FORCE)
+
 # Android does not use Blender's desktop Linux precompiled library directory.
 set(WITH_LIBS_PRECOMPILED OFF CACHE BOOL "Use Android-built dependencies only" FORCE)
 set(WITH_CPU_CHECK OFF CACHE BOOL "CPU check is not used on Android" FORCE)
