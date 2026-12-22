@@ -527,10 +527,13 @@ void GHOST_SystemSDL::processEvent(SDL_Event *sdl_event)
 #if defined(__ANDROID__)
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_MOTION:
-    case SDL_EVENT_FINGER_UP: {
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED: {
       const SDL_TouchFingerEvent &touch = sdl_event->tfinger;
       const bool is_down = sdl_event->type == SDL_EVENT_FINGER_DOWN;
-      const bool is_up = sdl_event->type == SDL_EVENT_FINGER_UP;
+      /* A canceled touch must release the synthetic GHOST button too. */
+      const bool is_up = sdl_event->type == SDL_EVENT_FINGER_UP ||
+                         sdl_event->type == SDL_EVENT_FINGER_CANCELED;
 
       /* GHOST currently exposes a single cursor/button pointer. Keep one
        * stable finger for this interaction and ignore additional fingers.
