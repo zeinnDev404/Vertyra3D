@@ -12,6 +12,9 @@ on:
       - 'intern/**'
       - 'GNUmakefile'
       - '.github/workflows/build-android-apk.yml'
+      - '.gitmodules'
+      - '.gitattributes'
+      - 'lib/**'
 
 permissions:
   contents: read
@@ -51,6 +54,7 @@ jobs:
           git config lfs.remote.searchall true
           git lfs fetch lfs-fallback
           git lfs checkout
+          git lfs fsck
           if grep -q '^version https://git-lfs.github.com/spec/v1' release/datafiles/startup.blend; then
             echo "startup.blend is still an LFS pointer; refusing to build an incomplete app."
             exit 1
@@ -78,6 +82,19 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-36"
           test -d "$ANDROID_HOME/build-tools/36.0.0"
 
+      - name: Install pinned Khronos Vulkan headers
+        run: |
+          # Blender's GHOST Vulkan backend uses extension declarations newer than
+          # the Vulkan headers bundled in NDK r27. Use a pinned Khronos release.
+          git clone --depth 1 --branch v1.4.371 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vulkan-headers"
+          VULKAN_HEADERS_DIR="$RUNNER_TEMP/vulkan-headers/include"
+          test -s "$VULKAN_HEADERS_DIR/vulkan/vulkan_core.h"
+          grep -q 'VkPhysicalDeviceDynamicRenderingLocalReadFeaturesKHR' "$VULKAN_HEADERS_DIR/vulkan/vulkan_core.h"
+          grep -q 'VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME' "$VULKAN_HEADERS_DIR/vulkan/vulkan_core.h"
+          grep -q 'VkPhysicalDeviceLineRasterizationFeaturesKHR' "$VULKAN_HEADERS_DIR/vulkan/vulkan_core.h"
+          echo "VULKAN_HEADERS_DIR=$VULKAN_HEADERS_DIR" >> "$GITHUB_ENV"
+          echo "Using Khronos Vulkan-Headers v1.4.371"
+
       - name: Fetch host and Android prebuilt libraries
         run: |
           # Blender's Android cross-build also compiles host-side tools.
@@ -102,7 +119,10 @@ jobs:
           CC: /usr/bin/gcc-14
           CXX: /usr/bin/g++-14
         run: |
-          make android arm64 release ninja BUILD_CMAKE_ARGS="-DTEST_PYTHON_EXE=/usr/bin/python3 -DWITH_CYCLES_OSL=OFF"
+          test -n "$VULKAN_HEADERS_DIR"
+          # Put Khronos headers ahead of the older NDK sysroot Vulkan headers for
+          # every C/C++ translation unit, including GHOST and Volk consumers.
+          make android arm64 release ninja BUILD_CMAKE_ARGS="-DTEST_PYTHON_EXE=/usr/bin/python3 -DWITH_CYCLES_OSL=OFF -DCMAKE_C_FLAGS=-I$VULKAN_HEADERS_DIR -DCMAKE_CXX_FLAGS=-I$VULKAN_HEADERS_DIR"
           # The default install target does not assemble the Android APK.
           # Invoke Blender's explicit Gradle target to stage native libraries/assets and package it.
           cmake --build ../build_android_arm64_release --target gradle_assemble --parallel 2
@@ -111,6 +131,19 @@ jobs:
         run: |
           APK="../build_android_arm64_release/gradle/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
+          unzip -t "$APK"
+          APK_ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APK_ANALYZER" ]; then
+            APK_ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -perm -111 | head -n 1)"
+          fi
+          test -x "$APK_ANALYZER"
+          PACKAGE_ID="$("$APK_ANALYZER" manifest application-id "$APK")"
+          test "$PACKAGE_ID" = "org.blender.blender"
+          APK_FILES="$("$APK_ANALYZER" files list "$APK")"
+          printf '%s\\n' "$APK_FILES" | grep -Fq 'lib/arm64-v8a/libblender.so'
+          printf '%s\\n' "$APK_FILES" | grep -Fq 'lib/arm64-v8a/libSDL3.so'
+          printf '%s\\n' "$APK_FILES" | grep -Fq 'lib/arm64-v8a/libc++_shared.so'
+          echo "Verified package: $PACKAGE_ID"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           ls -lh "$APK"
 
