@@ -492,6 +492,26 @@ void GHOST_SystemSDL::processEvent(SDL_Event *sdl_event)
           SDL_GetWindowFromID_fallback(sdl_sub_evt.windowID));
       /* Can be nullptr on close window. */
 
+#if defined(__ANDROID__)
+      /* Android can move the app to the background while a finger is still
+       * down. Release the synthetic pointer on focus loss so Blender does not
+       * keep a mouse button pressed after the app resumes.
+       */
+      if (sdl_event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        if (primary_touch_active_) {
+          if (window != nullptr) {
+            pushEvent(std::make_unique<GHOST_EventButton>(
+                event_ms,
+                GHOST_kEventButtonUp,
+                window,
+                GHOST_kButtonMaskLeft,
+                GHOST_TABLET_DATA_NONE));
+          }
+          primary_touch_active_ = false;
+        }
+      }
+#endif
+
       switch (sdl_event->type) {
         case SDL_EVENT_WINDOW_EXPOSED:
           g_event = std::make_unique<GHOST_Event>(event_ms, GHOST_kEventWindowUpdate, window);
