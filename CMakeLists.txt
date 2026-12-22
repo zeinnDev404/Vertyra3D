@@ -1609,13 +1609,7 @@ endif()
 # - APPLE
 
 if(ANDROID)
-  message(FATAL_ERROR
-    "Vertyra3D Android platform support is not implemented yet. "
-    "Do not use platform_unix.cmake for Android: its precompiled libraries "
-    "and system dependency discovery target desktop Linux, not the Android NDK. "
-    "The Android platform configuration and Android-compatible dependencies "
-    "must be added before configuring an Android build."
-  )
+  include(build_files/cmake/platform/platform_android.cmake)
 elseif(UNIX AND NOT APPLE)
   include(build_files/cmake/platform/platform_unix.cmake)
 elseif(WIN32)
