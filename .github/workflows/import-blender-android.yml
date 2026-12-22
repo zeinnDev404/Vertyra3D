@@ -1,0 +1,44 @@
+name: Import Blender Android Branch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-blender-android
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Vertyra3D
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Import official Blender Android branch
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git ls-remote --exit-code origin refs/heads/android-port >/dev/null 2>&1; then
+            echo "::error::Branch android-port already exists. Refusing to overwrite it."
+            exit 1
+          fi
+
+          git remote add blender-upstream https://projects.blender.org/blender/blender.git
+          git fetch --no-tags --depth=1 blender-upstream android
+          upstream_sha="$(git rev-parse FETCH_HEAD)"
+
+          git switch --orphan android-port
+          git read-tree --reset -u "$upstream_sha"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Import official Blender Android branch snapshot"
+          git push origin HEAD:refs/heads/android-port
+
+          echo "Imported upstream android commit: $upstream_sha"
+          echo "Created branch: android-port"
