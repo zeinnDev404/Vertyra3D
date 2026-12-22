@@ -101,3 +101,24 @@ Next implementation work:
    do not reuse `lib/linux_arm64`.
 3. Configure and validate SDL3 Android integration and GHOST lifecycle/input.
 4. Add Android packaging and runtime validation.
+
+
+## SDL/GHOST inspection
+
+Further inspection confirms that the current SDL GHOST backend is not, by itself,
+an Android-ready application backend:
+
+- `GHOST_SystemSDL` initializes SDL video directly in its constructor and calls
+  `SDL_Quit()` in its destructor. Android pause/resume and surface lifecycle
+  handling have not been integrated here.
+- The event loop polls SDL events and the inspected `processEvent()` switch
+  handles window, quit, mouse, and keyboard events; it has no explicit
+  `SDL_EVENT_FINGER_DOWN`, `SDL_EVENT_FINGER_MOTION`, or
+  `SDL_EVENT_FINGER_UP` handling.
+- GHOST's existing mouse event path is not a complete multi-touch model.
+  Mapping every finger to a mouse click would lose pointer identity and gesture
+  information, so it is deliberately not added as a shortcut.
+
+The SDL GHOST backend remains a candidate foundation, but Android support needs
+explicit lifecycle handling and a designed touch-to-GHOST input model before
+it can be enabled for the Android target.
