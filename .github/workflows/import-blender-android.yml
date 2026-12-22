@@ -21,6 +21,10 @@ jobs:
 
       - name: Import official Blender Android branch
         shell: bash
+        env:
+          # Keep Git LFS pointer files during the source import. The upstream
+          # LFS server currently returns 404 for some Android-branch assets.
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           set -euo pipefail
 
