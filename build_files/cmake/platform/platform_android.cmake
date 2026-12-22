@@ -7,8 +7,8 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
   message(FATAL_ERROR "platform_android.cmake requires the Android NDK toolchain.")
 endif()
 
-if(NOT ANDROID_NDK)
-  message(FATAL_ERROR "ANDROID_NDK is not set. Configure with the Android NDK CMake toolchain file.")
+if(NOT CMAKE_ANDROID_NDK AND NOT ANDROID_NDK)
+  message(FATAL_ERROR "Android NDK path is not set. Configure with the Android NDK CMake toolchain file.")
 endif()
 
 if(NOT CMAKE_ANDROID_ARCH_ABI)
