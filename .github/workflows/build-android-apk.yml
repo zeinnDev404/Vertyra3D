@@ -26,8 +26,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
-      ANDROID_HOME: ${{ env.ANDROID_HOME }}
       GIT_LFS_SKIP_SMUDGE: "1"
     steps:
       - name: Checkout Vertyra3D Android source
@@ -55,7 +53,7 @@ jobs:
         run: |
           git submodule update --init lib/android_arm64
           git -C lib/android_arm64 lfs install
-          git -C lib/android_arm64 lfs pull || true
+          git -C lib/android_arm64 lfs pull
           test -d lib/android_arm64
 
       - name: Configure and build Blender for Android
