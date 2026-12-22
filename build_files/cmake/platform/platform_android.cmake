@@ -21,8 +21,26 @@ if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
   )
 endif()
 
-if(CMAKE_SYSTEM_VERSION LESS 26)
-  message(FATAL_ERROR "Vertyra3D Android requires Android API level 26 or newer.")
+# NDK CMake toolchains may expose the API as an integer (26) or as
+# a platform string (android-26). Normalize it before comparing.
+set(_vertyra3d_android_api "")
+if(DEFINED ANDROID_PLATFORM_LEVEL AND NOT "${ANDROID_PLATFORM_LEVEL}" STREQUAL "")
+  set(_vertyra3d_android_api "${ANDROID_PLATFORM_LEVEL}")
+elseif(DEFINED CMAKE_ANDROID_API AND NOT "${CMAKE_ANDROID_API}" STREQUAL "")
+  set(_vertyra3d_android_api "${CMAKE_ANDROID_API}")
+elseif(DEFINED CMAKE_SYSTEM_VERSION AND
+       "${CMAKE_SYSTEM_VERSION}" MATCHES "([0-9]+)$")
+  set(_vertyra3d_android_api "${CMAKE_MATCH_1}")
+endif()
+
+if(NOT _vertyra3d_android_api MATCHES "^[0-9]+$" OR
+   _vertyra3d_android_api LESS 26)
+  message(FATAL_ERROR
+    "Vertyra3D Android requires API level 26 or newer; "
+    "detected CMAKE_SYSTEM_VERSION='${CMAKE_SYSTEM_VERSION}', "
+    "ANDROID_PLATFORM_LEVEL='${ANDROID_PLATFORM_LEVEL}', "
+    "CMAKE_ANDROID_API='${CMAKE_ANDROID_API}'."
+  )
 endif()
 
 # Android does not use Blender's desktop Linux precompiled library directory.
@@ -35,7 +53,8 @@ set(WITH_BLENDER_THUMBNAILER OFF CACHE BOOL "Desktop thumbnailer is unavailable 
 # libraries must be supplied as Android ABI builds by the Android dependency
 # pipeline; host pkg-config and Linux system libraries are not valid here.
 set(Vertyra3D_ANDROID_ABI "${CMAKE_ANDROID_ARCH_ABI}" CACHE INTERNAL "")
-set(Vertyra3D_ANDROID_API "${CMAKE_SYSTEM_VERSION}" CACHE INTERNAL "")
+set(Vertyra3D_ANDROID_API "${_vertyra3d_android_api}" CACHE INTERNAL "")
+unset(_vertyra3d_android_api)
 
 message(STATUS "Vertyra3D Android target: ${Vertyra3D_ANDROID_ABI}, API ${Vertyra3D_ANDROID_API}")
 message(STATUS "Android dependency pipeline is still required before a complete Blender build.")
