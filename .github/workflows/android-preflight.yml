@@ -27,19 +27,18 @@ jobs:
           submodules: false
           lfs: false
 
-      - name: Fetch required Blender startup asset
+      - name: Prepare source-only configure probe
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release/datafiles
-          curl --fail --location --retry 3 \
-            https://media.githubusercontent.com/media/blender/blender/main/release/datafiles/startup.blend \
-            --output release/datafiles/startup.blend
-          test -s release/datafiles/startup.blend
-          size=$(wc -c < release/datafiles/startup.blend)
-          if [ "$size" -lt 1024 ]; then
-            echo "Downloaded startup.blend is incomplete ($size bytes)." >&2
-            exit 1
+          asset="release/datafiles/startup.blend"
+          if [ -f "$asset" ] && grep -q "git-lfs.github.com/spec/v1" "$asset"; then
+            echo "The checkout contains an unresolved Git LFS pointer for startup.blend."
+            echo "Removing only the pointer for this configure-only probe; no runtime asset is being supplied."
+            rm "$asset"
+          fi
+          if [ ! -f "$asset" ]; then
+            echo "startup.blend is unavailable; native configure can still be probed, but this is not a runnable app build."
           fi
 
       - name: Install Android SDK and NDK
