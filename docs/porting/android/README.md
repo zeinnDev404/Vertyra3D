@@ -78,7 +78,7 @@ A CMake configure alone is not a successful port. Validate incrementally:
 - [x] Inspect existing GHOST SDL3 backend and platform selection.
 - [x] Identify missing explicit SDL finger-event handling in inspected GHOST code.
 - [x] Identify that generic Unix/Linux ARM64 configuration is not Android ABI support.
-- [ ] Android CMake toolchain/platform integration
+- [x] Initial Android NDK platform selection and ARM64/API checks (not a complete build configuration)
 - [ ] SDL3 Android lifecycle integration
 - [ ] Compile and validate initial single-finger GHOST translation
 - [ ] GHOST multi-touch and gesture implementation
@@ -100,21 +100,7 @@ removed.
 
 ## First CMake platform-isolation change
 
-The root platform dispatcher now checks `ANDROID` before the generic
-`UNIX AND NOT APPLE` branch. Until a real Android platform configuration
-exists, Android configuration stops with an explicit diagnostic instead of
-falling through to `platform_unix.cmake`.
-
-This is an intentional guard, not Android build support. It prevents desktop
-Linux precompiled libraries and dependency discovery from being mistaken for
-Android NDK-compatible inputs.
-
-Next implementation work:
-1. Add an Android-specific platform CMake file and wire it into the dispatcher.
-2. Define an Android dependency strategy for every required third-party library;
-   do not reuse `lib/linux_arm64`.
-3. Configure and validate SDL3 Android integration and GHOST lifecycle/input.
-4. Add Android packaging and runtime validation.
+undefined
 
 
 ## SDL/GHOST inspection
