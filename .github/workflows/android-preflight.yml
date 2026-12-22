@@ -21,7 +21,7 @@ jobs:
     name: Validate Android port scaffolding
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout source
+      - name: Checkout source without bulk LFS download
         uses: actions/checkout@v4
         with:
           submodules: false
@@ -31,79 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git lfs ls-files | grep -E 'startup\.blend
-      - name: Install Android SDK and NDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install pinned NDK
-        run: sdkmanager "ndk;27.2.12479018" "cmake;3.31.6"
-
-      - name: Validate Android platform configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f build_files/cmake/platform/platform_android.cmake
-          grep -q 'CMAKE_SYSTEM_NAME STREQUAL "Android"' build_files/cmake/platform/platform_android.cmake
-          grep -q 'arm64-v8a' build_files/cmake/platform/platform_android.cmake
-          grep -q 'CMAKE_ANDROID_NDK' build_files/cmake/platform/platform_android.cmake
-          grep -q 'SDL_EVENT_FINGER_DOWN' intern/ghost/intern/GHOST_SystemSDL.cc
-          grep -q 'SDL_EVENT_FINGER_MOTION' intern/ghost/intern/GHOST_SystemSDL.cc
-          grep -q 'SDL_EVENT_FINGER_UP' intern/ghost/intern/GHOST_SystemSDL.cc
-          grep -q 'SDL_EVENT_FINGER_CANCELED' intern/ghost/intern/GHOST_SystemSDL.cc
-          echo "Android platform scaffold and current touch-event hooks are present."
-
-      - name: Probe real Android CMake configuration
-        id: android-cmake
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -o pipefail
-          NDK="$ANDROID_HOME/ndk/27.2.12479018"
-          cmake -S . -B build-android \
-            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-            -DANDROID_NDK="$NDK" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-26 \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DWITH_GHOST_SDL=ON \
-            -DWITH_HEADLESS=OFF \
-            -DWITH_PYTHON=OFF \
-            -DWITH_LIBS_PRECOMPILED=OFF \
-            2>&1 | tee android-cmake-configure.log
-
-      - name: Summarize Android configure probe
-        if: always()
-        shell: bash
-        run: |
-          {
-            echo "## Real Android CMake configure probe"
-            echo ""
-            if grep -q "Configuring done" android-cmake-configure.log 2>/dev/null; then
-              echo "- CMake configure: completed"
-            else
-              echo "- CMake configure: blocked; see the probe step log for the first missing dependency or platform issue"
-            fi
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Report native build blockers
-        shell: bash
-        run: |
-          {
-            echo "## Android port status"
-            echo ""
-            echo "- Android NDK toolchain scaffold: present"
-            echo "- Initial single-finger SDL/GHOST translation: source present, not device-tested"
-            echo "- SDL Android lifecycle integration: not implemented"
-            echo "- Android-built Blender dependency set: not configured"
-            echo "- Android app wrapper and APK packaging: not implemented"
-            echo "- Floating mobile keyboard: not implemented"
-            echo ""
-            echo "This workflow is a source preflight only. It deliberately does not publish or label an APK."
-          } >> "$GITHUB_STEP_SUMMARY"
- || true
+          git lfs ls-files | grep -E 'startup\.blend$' || true
           git remote add blender-upstream https://github.com/blender/blender.git
           git lfs fetch blender-upstream HEAD --include='release/datafiles/startup.blend'
           git lfs checkout release/datafiles/startup.blend
