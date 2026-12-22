@@ -56,6 +56,12 @@ jobs:
           fi
           test "$(wc -c < release/datafiles/startup.blend)" -eq 121384
 
+      - name: Set up Java for Android Gradle Plugin
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Install Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
@@ -87,6 +93,9 @@ jobs:
           CXX: /usr/bin/g++-14
         run: |
           make android arm64 release ninja BUILD_CMAKE_ARGS="-DTEST_PYTHON_EXE=/usr/bin/python3 -DWITH_CYCLES_OSL=OFF"
+          # The default install target does not assemble the Android APK.
+          # Invoke Blender's explicit Gradle target to stage native libraries/assets and package it.
+          cmake --build ../build_android_arm64_release --target gradle_assemble --parallel 2
 
       - name: Verify APK output
         run: |
