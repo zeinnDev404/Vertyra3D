@@ -18,12 +18,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          lfs: false
 
       - name: Import official Blender Android branch
         shell: bash
         env:
-          # Keep Git LFS pointer files during the source import. The upstream
-          # LFS server currently returns 404 for some Android-branch assets.
           GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           set -euo pipefail
@@ -42,7 +41,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --allow-empty -m "Import official Blender Android branch snapshot"
-          git push origin HEAD:refs/heads/android-port
+
+          # This branch intentionally contains upstream LFS pointer files only.
+          # Do not invoke Git LFS pre-push: the upstream LFS objects are not
+          # available to upload into this public fork.
+          git -c core.hooksPath=/dev/null push origin HEAD:refs/heads/android-port
 
           echo "Imported upstream android commit: $upstream_sha"
           echo "Created branch: android-port"
