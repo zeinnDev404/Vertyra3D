@@ -82,3 +82,22 @@ compatibility until the app builds, installs and passes runtime validation.
 Features that depend on unavailable desktop services need explicit Android
 implementations or clearly reported limitations; they must not be silently
 removed.
+
+
+## First CMake platform-isolation change
+
+The root platform dispatcher now checks `ANDROID` before the generic
+`UNIX AND NOT APPLE` branch. Until a real Android platform configuration
+exists, Android configuration stops with an explicit diagnostic instead of
+falling through to `platform_unix.cmake`.
+
+This is an intentional guard, not Android build support. It prevents desktop
+Linux precompiled libraries and dependency discovery from being mistaken for
+Android NDK-compatible inputs.
+
+Next implementation work:
+1. Add an Android-specific platform CMake file and wire it into the dispatcher.
+2. Define an Android dependency strategy for every required third-party library;
+   do not reuse `lib/linux_arm64`.
+3. Configure and validate SDL3 Android integration and GHOST lifecycle/input.
+4. Add Android packaging and runtime validation.
