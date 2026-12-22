@@ -10,9 +10,11 @@ cross-platform fix is required.
   `GHOST_WindowSDL.cc` when `WITH_GHOST_SDL` is enabled.
 - The inspected SDL backend handles mouse motion, mouse buttons, wheel input,
   keyboard events, window events and quit events.
-- The inspected `GHOST_SystemSDL::processEvent()` switch did not contain
-  explicit `SDL_EVENT_FINGER_DOWN`, `SDL_EVENT_FINGER_MOTION` or
-  `SDL_EVENT_FINGER_UP` handling.
+- Android-only first-finger translation has since been added to
+  `GHOST_SystemSDL::processEvent()` for `SDL_EVENT_FINGER_DOWN`,
+  `SDL_EVENT_FINGER_MOTION` and `SDL_EVENT_FINGER_UP`. It exposes one finger
+  as the existing GHOST mouse pointer; secondary fingers are ignored. This
+  source change has not yet been compiled or device-tested.
 - `GHOST_ISystem.hh` documents SDL3 as an existing GHOST backend.
 - The inspected build files do not provide a dedicated Android platform
   configuration.
@@ -42,7 +44,15 @@ Android build or runtime.
 - Add explicit touch-event translation in GHOST only after defining pointer
   identity, coordinate conversion, multi-touch behavior and duplicate
   mouse-event handling.
-- Verify keyboard, text input, back navigation and soft-keyboard behavior.
+- Verify hardware keyboard, Unicode text input, back navigation and Android
+  system IME behavior.
+- Implement a Vertyra3D-owned floating virtual keyboard, separate from the
+  Android system IME. It must have a persistent show/hide toggle, draggable
+  window, resize controls, and a complete Blender-oriented key layout.
+- Route virtual-key presses through the same GHOST/Blender key-event path as
+  physical keyboard input, including press/release pairs and modifier state.
+- Keep text-entry fields compatible with Android IME/Unicode input; the
+  floating shortcut keyboard must not replace normal text composition.
 
 ### 3. Rendering and storage
 
@@ -70,7 +80,11 @@ A CMake configure alone is not a successful port. Validate incrementally:
 - [x] Identify that generic Unix/Linux ARM64 configuration is not Android ABI support.
 - [ ] Android CMake toolchain/platform integration
 - [ ] SDL3 Android lifecycle integration
-- [ ] GHOST touch and multi-touch implementation
+- [ ] Compile and validate initial single-finger GHOST translation
+- [ ] GHOST multi-touch and gesture implementation
+- [ ] Floating virtual keyboard UI (show/hide, drag, resize, full key layout)
+- [ ] Virtual-key event injection and modifier/shortcut validation
+- [ ] Android IME and Unicode text-input integration
 - [ ] Android GPU surface/context validation
 - [ ] Android storage/document integration
 - [ ] ARM64 APK build, install and device testing
@@ -122,3 +136,30 @@ an Android-ready application backend:
 The SDL GHOST backend remains a candidate foundation, but Android support needs
 explicit lifecycle handling and a designed touch-to-GHOST input model before
 it can be enabled for the Android target.
+
+
+## Floating virtual keyboard requirements
+
+The requested mobile keyboard is an in-app floating panel, not merely a call
+to Android's system keyboard. Its required interaction contract is:
+
+- A dedicated keyboard toggle remains available in the mobile interface.
+  Tapping it opens the panel; tapping it again closes the panel.
+- The panel can be dragged by its title/handle without triggering key presses.
+- Resize controls (and, where practical, a pinch gesture) change the panel
+  size while enforcing usable minimum and maximum dimensions.
+- The layout includes a QWERTY alphanumeric section, number row, punctuation,
+  Shift, Ctrl, Alt, OS/Meta, Tab, Esc, Enter, Backspace, Space, arrow keys,
+  navigation keys, function keys and a numeric keypad.
+- Modifier keys support held/toggled state so combinations such as Ctrl+Z,
+  Shift+A and Blender shortcuts can be entered reliably.
+- Keys must generate balanced key-down/key-up events. Hiding the panel or
+  losing focus must release any held modifiers to prevent stuck keys.
+- The panel position and scale should be retained during the current app
+  session, with persistence across launches considered after the Android
+  window/layout settings are established.
+- Text composition (including non-ASCII input) remains the responsibility of
+  the Android IME/text-input path; shortcut keys and text entry must coexist.
+
+This is a UI and input-system feature, not implemented by the current
+single-finger touch translation. No floating keyboard is present yet.
