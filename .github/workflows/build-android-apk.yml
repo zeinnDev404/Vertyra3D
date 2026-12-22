@@ -44,6 +44,18 @@ jobs:
             libdecor-0-dev libdbus-1-dev libegl1-mesa-dev libgl1-mesa-dev \
             libgles2-mesa-dev libvulkan-dev libxxhash-dev
 
+      - name: Fetch Blender Git LFS assets from upstream
+        run: |
+          git remote add lfs-fallback https://projects.blender.org/blender/blender.git
+          git config lfs.remote.searchall true
+          git lfs fetch lfs-fallback
+          git lfs checkout
+          if grep -q '^version https://git-lfs.github.com/spec/v1' release/datafiles/startup.blend; then
+            echo "startup.blend is still an LFS pointer; refusing to build an incomplete app."
+            exit 1
+          fi
+          test "$(wc -c < release/datafiles/startup.blend)" -eq 121384
+
       - name: Install Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
