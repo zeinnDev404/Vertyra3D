@@ -25,6 +25,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
+          lfs: true
+
+      - name: Verify Git LFS assets
+        run: |
+          git lfs ls-files
+          git lfs checkout
 
       - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
