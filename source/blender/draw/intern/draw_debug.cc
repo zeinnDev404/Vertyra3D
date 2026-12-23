@@ -46,18 +46,27 @@ void DebugDraw::reset()
     gpu_draw_buf_.current()->command.array().vertex_first = 0;
     gpu_draw_buf_.current()->command.array().instance_len = 1;
     gpu_draw_buf_.current()->command.array().instance_first = 0;
-    gpu_draw_buf_.current()->push_update();
 
     cpu_draw_buf_.swap();
     gpu_draw_buf_.swap();
   }
 
   gpu_draw_buf_used = false;
+  gpu_draw_buf_initialized_ = false;
 }
 
 gpu::StorageBuf *DebugDraw::gpu_draw_buf_get()
 {
 #ifdef WITH_DRAW_DEBUG
+  /* Upload the initial contents only when GPU debug drawing is actually requested. This avoids
+   * issuing Vulkan storage-buffer updates while the first GPU context is still being initialized. */
+  if (!gpu_draw_buf_initialized_) {
+    for (int i = 0; i < 2; i++) {
+      gpu_draw_buf_.current()->push_update();
+      gpu_draw_buf_.swap();
+    }
+    gpu_draw_buf_initialized_ = true;
+  }
   gpu_draw_buf_used = true;
   return *gpu_draw_buf_.current();
 #else
@@ -74,6 +83,7 @@ void DebugDraw::clear_gpu_data()
     cpu_draw_buf_.swap();
     gpu_draw_buf_.swap();
   }
+  gpu_draw_buf_initialized_ = false;
 }
 
 void drw_debug_clear()
