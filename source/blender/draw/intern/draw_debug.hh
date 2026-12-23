@@ -90,6 +90,8 @@ class DebugDraw {
   SwapChain<DebugDrawBuf *, 2> gpu_draw_buf_ = {};
   /** True if the gpu buffer have been requested and may contain data to draw. */
   bool gpu_draw_buf_used = false;
+  /** True after both GPU buffers have received their initial CPU-side contents. */
+  bool gpu_draw_buf_initialized_ = false;
 
   /* Reference counter used by GPUContext to allow freeing of DebugDrawBuf before the last
    * context is destroyed. */
