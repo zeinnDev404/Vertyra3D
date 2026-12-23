@@ -144,13 +144,14 @@ jobs:
           printf '%s\\n' "$APK_FILES" | grep -Fq 'lib/arm64-v8a/libSDL3.so'
           printf '%s\\n' "$APK_FILES" | grep -Fq 'lib/arm64-v8a/libc++_shared.so'
           echo "Verified package: $PACKAGE_ID"
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
-          ls -lh "$APK"
+          cp "$APK" "$GITHUB_WORKSPACE/Vertyra3D-Android-arm64.apk"
+          echo "APK_PATH=$GITHUB_WORKSPACE/Vertyra3D-Android-arm64.apk" >> "$GITHUB_ENV"
+          ls -lh "$GITHUB_WORKSPACE/Vertyra3D-Android-arm64.apk"
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: Vertyra3D-Android-arm64
-          path: ../build_android_arm64_release/gradle/app/build/outputs/apk/release/app-release.apk
+          path: Vertyra3D-Android-arm64.apk
           if-no-files-found: error
           retention-days: 14
